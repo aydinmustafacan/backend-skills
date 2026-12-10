@@ -1,0 +1,26 @@
+[versions]
+spring-boot = "4.2.0"
+# Two GraalPy lines, picked by -PjavaVersion (see core/build.gradle.kts). No single release runs on 17 and 25:
+# 24.x+ needs Java 21+ (it calls Thread.threadId()), and 23.1 uses an Unsafe method JDK 22 removed.
+graalpy = "25.6.5.1"          # Java 21 and 25: Python 3.12, pure JVM
+graalpy-java17 = "23.1.13.1"  # Java 17 build: Python 3.10, pure JVM with a pure-Python struct (core.compat)
+bouncycastle = "1.87"
+
+[libraries]
+graalpy-language = { module = "org.graalvm.polyglot:python-community", version.ref = "graalpy" }
+graalvm-polyglot = { module = "org.graalvm.polyglot:polyglot", version.ref = "graalpy" }
+graalpy-language-java17 = { module = "org.graalvm.polyglot:python-community", version.ref = "graalpy-java17" }
+graalvm-polyglot-java17 = { module = "org.graalvm.polyglot:polyglot", version.ref = "graalpy-java17" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api" }
+spring-boot-starter-mongodb = { module = "org.springframework.boot:spring-boot-starter-mongodb" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb" }
+testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

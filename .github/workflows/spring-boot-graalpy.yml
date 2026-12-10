@@ -1,0 +1,79 @@
+# Build and test spring-boot-graalpy on every supported Java: 17, 21 and 25. For each: compile, the full test suite
+# (MongoDB via Testcontainers, JWT security, crypto known-answer tests), then boot the fat jar on a stock JDK to
+# prove it needs no GraalVM and no config. Java 17 is a separate build on GraalPy 23.1 (see core/build.gradle.kts).
+name: spring-boot-graalpy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "spring-boot-graalpy/**"
+      - ".github/workflows/spring-boot-graalpy.yml"
+  pull_request:
+    paths:
+      - "spring-boot-graalpy/**"
+      - ".github/workflows/spring-boot-graalpy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: spring-boot-graalpy
+
+jobs:
+  build:
+    name: Build and test (Java ${{ matrix.java }})
+    runs-on: ubuntu-latest # has Docker, which Testcontainers needs for MongoDB
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # see every Java version's result, not just the first failure
+      matrix:
+        java: ["17", "21", "25"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin # a stock OpenJDK: the app must not need GraalVM
+          java-version: ${{ matrix.java }} # also runs Gradle; the build's toolchain finds it via JAVA_HOME
+
+      # Caches Gradle and validates the wrapper jar's checksum. Only main writes the cache.
+      - uses: gradle/actions/setup-gradle@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Build and test
+        run: ./gradlew build -PjavaVersion=${{ matrix.java }}
+
+      - name: Smoke test the fat jar (stock JDK, no keys, no JWT issuer, no database)
+        run: |
+          jar=$(ls application/build/libs/application-*.jar | grep -v -- -plain.jar) # *-java17.jar on 17
+          echo "Smoke testing $jar on $(java -version 2>&1 | head -1)"
+          java -jar "$jar" \
+            --python.store=memory --server.port=8080 --python.warmup.rounds=1 > app.log 2>&1 &
+          for _ in $(seq 1 90); do curl -fs localhost:8080/api/items > /dev/null && break; sleep 1; done
+          curl -fsS localhost:8080/api/crypto/self-test | tee self-test.json
+          echo
+          if grep -q false self-test.json; then exit 1; fi     # JCA / Bouncy Castle match CPython's cryptography
+          status=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/todos)
+          test "$status" = 401 || { echo "expected 401 without a token, got $status"; exit 1; }
+          grep -q "No JWT issuer configured" app.log           # fails closed, and says so
+
+      - name: Upload test reports and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spring-boot-graalpy-reports-java${{ matrix.java }}
+          path: |
+            spring-boot-graalpy/*/build/reports/tests/
+            spring-boot-graalpy/*/build/test-results/
+            spring-boot-graalpy/app.log
+          retention-days: 7

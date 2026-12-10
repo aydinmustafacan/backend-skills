@@ -1,0 +1,2 @@
+# Java classes Python may look up with java.type(...). Only their @HostAccess.Export members are visible.
+dev.graalpy.crypto.JavaCrypto
