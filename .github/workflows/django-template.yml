@@ -1,0 +1,67 @@
+# Lint and test django-template on the oldest and newest supported Python. Tests run on SQLite with Django ORM
+# repositories, then the API suite again on the in-memory repositories (REPOSITORY_BACKEND=memory).
+name: django-template
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "django-template/**"
+      - ".github/workflows/django-template.yml"
+  pull_request:
+    paths:
+      - "django-template/**"
+      - ".github/workflows/django-template.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: django-template
+
+jobs:
+  test:
+    name: Lint and test (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]
+    env:
+      DJANGO_SETTINGS_MODULE: config.test_settings
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: django-template/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Django system checks and missing migrations
+        run: |
+          uv run python manage.py check
+          uv run python manage.py makemigrations --check --dry-run
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Test the API on the in-memory repositories
+        run: uv run pytest tests/api
+        env:
+          REPOSITORY_BACKEND: memory

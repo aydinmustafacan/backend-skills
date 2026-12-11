@@ -1,0 +1,13 @@
+# Reviewed gitleaks findings that are not secrets. Each entry pins one finding in one commit, so the same value
+# added again in a later commit is still reported. Add an entry only after checking the value is not a real secret.
+
+# Throwaway bootRun dev keys, never used outside local development. Since replaced by keys the build generates
+# (:crypto:generateDevKeys); they stay in this commit's history.
+589e08bbb3c0ea7279a5b5b79b1560c410d83a1a:spring-boot-graalpy/application/build.gradle.kts:generic-api-key:54
+589e08bbb3c0ea7279a5b5b79b1560c410d83a1a:spring-boot-graalpy/application/build.gradle.kts:generic-api-key:55
+
+# Fixed test-only crypto keys and a CPython `cryptography` fixture: CryptoTest checks interoperability against
+# them, so they must be constant.
+589e08bbb3c0ea7279a5b5b79b1560c410d83a1a:spring-boot-graalpy/application/src/test/resources/config/application.properties:generic-api-key:5
+589e08bbb3c0ea7279a5b5b79b1560c410d83a1a:spring-boot-graalpy/application/src/test/java/dev/graalpy/application/CryptoTest.java:generic-api-key:22
+589e08bbb3c0ea7279a5b5b79b1560c410d83a1a:spring-boot-graalpy/application/src/test/java/dev/graalpy/application/CryptoConfigurationTest.java:generic-api-key:15

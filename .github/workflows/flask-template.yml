@@ -1,0 +1,92 @@
+# Lint, type-check and test flask-template on the oldest and newest supported Python. Besides SQLite and an
+# in-memory Mongo, the repository, API and auth tests also run against real PostgreSQL, MySQL and MongoDB
+# (TEST_DATABASE_URLS, see tests/conftest.py).
+name: flask-template
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "flask-template/**"
+      - ".github/workflows/flask-template.yml"
+  pull_request:
+    paths:
+      - "flask-template/**"
+      - ".github/workflows/flask-template.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: flask-template
+
+jobs:
+  test:
+    name: Lint and test (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    # Disposable databases, only reachable from this job; the credentials are not secrets.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: todo
+          POSTGRES_PASSWORD: todo
+          POSTGRES_DB: todo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U todo" --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_USER: todo
+          MYSQL_PASSWORD: todo
+          MYSQL_DATABASE: todo_test
+          MYSQL_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -utodo -ptodo --silent" --health-interval 5s
+          --health-timeout 5s --health-retries 30
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: flask-template/uv.lock
+
+      - name: Install dependencies (with the postgres, mysql, mongo and redis extras)
+        run: uv sync --locked --all-extras
+
+      - name: Lint and format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Test (SQLite, in-memory Mongo, PostgreSQL, MySQL, MongoDB)
+        run: uv run pytest
+        env:
+          TEST_DATABASE_URLS: >-
+            postgresql+psycopg://todo:todo@127.0.0.1:5432/todo_test,mysql+pymysql://todo:todo@127.0.0.1:3306/todo_test,mongodb://127.0.0.1:27017/todo_test

@@ -1,0 +1,47 @@
+# Format, check, lint and test axum-backend with the toolchain pinned in rust-toolchain.toml.
+# The same steps run locally with: cd axum-backend && bash scripts/check.sh
+name: axum-backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "axum-backend/**"
+      - ".github/workflows/axum-backend.yml"
+  pull_request:
+    paths:
+      - "axum-backend/**"
+      - ".github/workflows/axum-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: axum-backend
+
+jobs:
+  check:
+    name: Format, lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: axum-backend
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Format, check, lint and test
+        run: bash scripts/check.sh

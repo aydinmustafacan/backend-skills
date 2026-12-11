@@ -30,7 +30,9 @@ Both are pure JVM. On 23.1 the C-based `struct` is replaced at boot by `core/com
 CI (`../.github/workflows/spring-boot-graalpy.yml`) runs `./gradlew build -PjavaVersion=…` on Temurin 17, 21 and
 25 for every push and PR touching this directory, then boots each fat jar with no configuration as a smoke test.
 No key material is committed (`*.pem` is ignored): the build generates the test and dev JWT key pairs into
-`build/` (`GenerateRsaKeyPair` in `buildSrc`).
+`build/` (`GenerateRsaKeyPair` in `buildSrc`), as are `bootRun`'s crypto keys (`:crypto:generateDevKeys`).
+`../.github/workflows/secret-scan.yml` runs gitleaks over the whole history on every push and PR; a reviewed
+false positive goes in `../.gitleaksignore` by fingerprint.
 
 Always use `./gradlew` (Gradle 9.9.4). A system Gradle 8.x cannot run on JDK 25.
 Python files are classpath resources: nothing checks them at compile time. A Python mistake shows up as a

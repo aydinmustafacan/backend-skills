@@ -6,7 +6,7 @@ Java only boots the Python app, warms it up and forwards `/api/**` requests to i
 ```
 docker run -d -p 27017:27017 mongo:8           # or run with --python.store=memory (no database)
 ./gradlew build                                # compile + integration tests (Testcontainers: needs Docker)
-./gradlew :application:bootRun                         # dev keys included; java -jar needs real keys (see below)
+./gradlew :application:bootRun                         # generates throwaway dev keys into build/
 TOKEN=$(./gradlew -q :security:devToken --args="1 'users:write todos:read todos:write' admin")
 curl -X POST localhost:8080/api/users -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name":"Ada","email":"ada@example.com"}'
 ```
@@ -167,8 +167,9 @@ CRYPTO_FERNET_KEYS=... CRYPTO_SIGNING_PRIVATE_KEY=... java -jar application/buil
   (the minimum is OWASP's 19 MiB / 2 passes). `passwords/verify` returns `needs_rehash` when a stored hash uses
   an older cost.
 
-`bootRun` sets throwaway dev keys and the tests use `src/test/resources/config/application.properties`; neither
-is in the jar.
+`bootRun` uses throwaway keys the build generates into `crypto/build/dev-crypto/` (`:crypto:generateDevKeys`;
+never committed, `clean` replaces them). The tests use fixed keys from
+`src/test/resources/config/application.properties`. Neither is in the jar.
 
 ## Security: Java authenticates, Python authorizes
 

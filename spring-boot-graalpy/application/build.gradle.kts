@@ -46,13 +46,14 @@ val testJwtKeys = tasks.register<GenerateRsaKeyPair>("generateTestJwtKeys") {
 sourceSets["test"].resources.srcDir(layout.buildDirectory.dir("generated/test-jwt"))
 tasks.named("processTestResources") { dependsOn(testJwtKeys) }
 
-// Local development only: throwaway keys for the crypto module and a dev JWT issuer, whose key pair the security
-// module generates into security/build/dev-jwt/ (mint tokens with ./gradlew -q :security:devToken --args="<user id> <scopes> [roles]"). They live in the build script, never in the
-// jar, so `java -jar` refuses to start until real keys are configured (./gradlew -q :crypto:generateKeys).
+// Local development only: throwaway crypto keys and a dev JWT issuer key pair, both generated into build/
+// (crypto/build/dev-crypto/, security/build/dev-jwt/), never committed and never in the jar. Mint tokens with
+// ./gradlew -q :security:devToken --args="<user id> <scopes> [roles]". Real deployments configure their own keys
+// (./gradlew -q :crypto:generateKeys); without them crypto's keyed endpoints answer 503.
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
-    dependsOn(":security:generateDevJwtKeys")
-    environment("CRYPTO_FERNET_KEYS", "vUddjdghVrM3RTraMj8owYCqNMedvft6HUr9UWRSuTw=")
-    environment("CRYPTO_SIGNING_PRIVATE_KEY", "hZE9GTRuoRQT5Dx9ume7+U4/ITCq9vAgf8oLpqvez+4=")
+    dependsOn(":security:generateDevJwtKeys", ":crypto:generateDevKeys")
+    systemProperty("spring.config.import",
+        "file:" + project(":crypto").layout.buildDirectory.file("dev-crypto/crypto-dev.properties").get().asFile.absolutePath)
     val jwt = "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_"
     environment(jwt + "PUBLICKEYLOCATION",
         "file:" + project(":security").layout.buildDirectory.file("dev-jwt/public.pem").get().asFile.absolutePath)

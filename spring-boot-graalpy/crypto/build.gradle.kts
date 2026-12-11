@@ -13,3 +13,14 @@ tasks.register<JavaExec>("generateKeys") {
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "dev.graalpy.crypto.KeyGenerator"
 }
+
+// Throwaway keys for :application:bootRun, written once into build/ (never committed; `clean` replaces them).
+tasks.register<JavaExec>("generateDevKeys") {
+    group = "crypto"
+    description = "Writes throwaway crypto keys for bootRun to build/dev-crypto/crypto-dev.properties"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "dev.graalpy.crypto.KeyGenerator"
+    val keys = layout.buildDirectory.file("dev-crypto/crypto-dev.properties")
+    outputs.file(keys)
+    argumentProviders.add(CommandLineArgumentProvider { listOf(keys.get().asFile.absolutePath) })
+}
