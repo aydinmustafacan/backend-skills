@@ -1,0 +1,57 @@
+[project]
+name = "todo-app"
+version = "0.1.0"
+description = "Sample Flask to-do API with constructor injection, token auth and swappable database backends"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "flask>=3.1",
+    "flask-limiter>=3.8",
+    "pydantic[email]>=2.9",
+    "pyjwt>=2.9",
+    "sqlalchemy>=2.0.36",
+]
+
+[project.optional-dependencies]
+mysql = ["pymysql[rsa]>=1.1"]
+postgres = ["psycopg[binary]>=3.2"]
+mongo = ["pymongo>=4.10"]
+redis = ["limits[redis]>=3.13"]
+
+[dependency-groups]
+dev = [
+    "mongomock>=4.3",
+    "mypy>=1.13",
+    "pymongo>=4.10",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/todo_app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = "mongomock.*"
+ignore_missing_imports = true
