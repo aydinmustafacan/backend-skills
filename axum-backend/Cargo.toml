@@ -1,19 +1,38 @@
-[package]
-name = "axum-structuring"
+# One crate per module, like the Gradle modules of spring-boot-graalpy:
+#   core          shared kernel: DI container, module/controller contracts, errors, validation, clock
+#   core-macros   #[derive(Component)] (a proc macro must live in its own crate)
+#   todos         feature module; depends only on core
+#   shopping      feature module; depends only on core
+#   general       connects todos and shopping through their ports
+#   application   main.rs, module list, router, integration tests
+# todos and shopping cannot import each other: neither lists the other as a dependency.
+[workspace]
+resolver = "3"
+members = ["core", "core-macros", "todos", "shopping", "general", "application"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+publish = false
 
-[dependencies]
+[workspace.dependencies]
+app-core = { path = "core" }
+app-core-macros = { path = "core-macros" }
+general = { path = "general" }
+shopping = { path = "shopping" }
+todos = { path = "todos" }
+
 async-trait = "0.1.92"
 axum = "0.8.9"
 chrono = "0.4.45"
+proc-macro2 = "1"
+quote = "1"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+syn = "2"
 tokio = { version = "1", features = ["full"] }
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
-
-[dev-dependencies]
-serde_json = "1"
-tower = { version = "0.5", features = ["util"] }

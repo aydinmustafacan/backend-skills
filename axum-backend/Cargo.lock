@@ -21,6 +21,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-core"
+version = "0.1.0"
+dependencies = [
+ "app-core-macros",
+ "axum",
+ "chrono",
+ "serde",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "app-core-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "application"
+version = "0.1.0"
+dependencies = [
+ "app-core",
+ "async-trait",
+ "axum",
+ "chrono",
+ "general",
+ "serde_json",
+ "shopping",
+ "todos",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -93,23 +134,6 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
-]
-
-[[package]]
-name = "axum-structuring"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "axum",
- "chrono",
- "serde",
- "serde_json",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "uuid",
 ]
 
 [[package]]
@@ -212,6 +236,16 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "general"
+version = "0.1.0"
+dependencies = [
+ "app-core",
+ "async-trait",
+ "shopping",
+ "todos",
 ]
 
 [[package]]
@@ -619,6 +653,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
+name = "shopping"
+version = "0.1.0"
+dependencies = [
+ "app-core",
+ "async-trait",
+ "axum",
+ "serde",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "signal-hook-registry"
 version = "1.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -685,6 +731,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "todos"
+version = "0.1.0"
+dependencies = [
+ "app-core",
+ "async-trait",
+ "axum",
+ "chrono",
+ "serde",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
