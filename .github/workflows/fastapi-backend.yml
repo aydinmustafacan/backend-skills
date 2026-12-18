@@ -1,0 +1,63 @@
+# Lint, type-check, check module boundaries (import-linter) and test fastapi-backend on the oldest and newest
+# supported Python. The tests start PostgreSQL with Testcontainers, using the runner's Docker.
+name: fastapi-backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fastapi-backend/**"
+      - ".github/workflows/fastapi-backend.yml"
+  pull_request:
+    paths:
+      - "fastapi-backend/**"
+      - ".github/workflows/fastapi-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: fastapi-backend
+
+jobs:
+  test:
+    name: Lint and test (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: fastapi-backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint and format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Module boundaries (import-linter)
+        run: uv run lint-imports
+
+      - name: Test (in-memory and PostgreSQL via Testcontainers)
+        run: uv run pytest
