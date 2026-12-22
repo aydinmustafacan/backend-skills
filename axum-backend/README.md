@@ -109,7 +109,7 @@ Baskets use optimistic locking. `BasketRepository::update` only writes the versi
 
 ## Run
 
-Requires the pinned toolchain (`rust-toolchain.toml`, Rust 1.92.0, edition 2024).
+Requires the pinned toolchain (`rust-toolchain.toml`, Rust 1.100.1, edition 2024).
 
 ```sh
 cargo run -p application
